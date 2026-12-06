@@ -43,6 +43,21 @@ index a7e4a70..cf094fb 100644
                  if hasattr(unwrapped_model, "output_layer"):
                      unwrapped_model.output_layer.weight.data.copy_(embd_weights)
  
+diff --git a/megatron/bridge/models/model_provider.py b/megatron/bridge/models/model_provider.py
+index 0c31726..4b665a0 100644
+--- a/megatron/bridge/models/model_provider.py
++++ b/megatron/bridge/models/model_provider.py
+@@ -65,5 +65,9 @@
+     """Finalize module quantization against paths in the assembled model."""
+     for name, module in model.named_modules():
+         if hasattr(module, "finish_init"):
+-            quant_config = get_quant_config_or_none(name, module.config.quant_recipe)
++            recipe = module.config.quant_recipe
++            # A pre-wrap hook may already have set an explicit TE compute policy.
++            if recipe is None and getattr(module, "te_quant_params", None) is not None:
++                continue
++            quant_config = get_quant_config_or_none(name, recipe)
+             module.finish_init(quant_config)
 diff --git a/megatron/bridge/models/gemma/modeling_gemma4.py b/megatron/bridge/models/gemma/modeling_gemma4.py
 index 75f73be..148c991 100644
 --- a/megatron/bridge/models/gemma/modeling_gemma4.py
